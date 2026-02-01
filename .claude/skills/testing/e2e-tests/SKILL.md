@@ -74,6 +74,6 @@ pkill -f "<dev-process>"
 ## Best Practices
 
 - E2E tests should only cover what unit tests cannot: full user journeys, real API integration, auth flows, navigation
-- Use structural assertions ("movies exist") over content assertions ("Star Wars is #1")
+- Use structural assertions over content assertions to prevent flaky tests
 - Use `storageState` for auth tests (login once, reuse) instead of per-test UI login
 - Keep timeouts reasonable but generous for CI

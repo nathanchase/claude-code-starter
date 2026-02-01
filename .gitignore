@@ -1,0 +1,15 @@
+# Claude Code internal files
+.claude/todos/
+.claude/.current-git-session
+.claude/.session-issues
+.claude/settings.local.json
+.claude/plans/
+.claude/statsig/
+.claude/__store.db
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Node
+node_modules/

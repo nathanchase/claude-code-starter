@@ -1,0 +1,82 @@
+{
+  "env": {
+    "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "true"
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "agent",
+            "prompt": "Check if .claude/rules/developer-context.md needs updating based on the conversation. Per .claude/rules/memory-maintenance.md, update when: an architectural/tooling decision was made, a dead end or gotcha was discovered, a new pattern about how the developer works was observed, project focus shifted, or meaningful work was completed. Do NOT update for trivial interactions or already-captured info. Read the current developer-context.md, and if it needs updates, edit it directly. Then respond {\"ok\": true}. If no update is needed, respond {\"ok\": true}.",
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Bash(git pull*)",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash .claude/skills/branches-cleanup/cleanup.sh",
+            "statusMessage": "Cleaning up merged branches"
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash -c 'filepath=\"$TOOL_INPUT_FILE_PATH\"; case \"$filepath\" in *.ts|*.js|*.mjs) npx eslint --fix \"$filepath\" 2>/dev/null;; esac'",
+            "statusMessage": "Auto-formatting with eslint"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "allow": [
+      "Bash(git:*)",
+      "Bash(gh:*)",
+      "Read(**/*)",
+      "Edit(**/*.ts)",
+      "Edit(**/*.js)",
+      "Edit(**/*.md)",
+      "Edit(**/*.json)",
+      "Write(**/*.ts)",
+      "Write(**/*.js)",
+      "Write(**/*.md)",
+      "Write(**/*.json)",
+      "Write(**/*.test.ts)",
+      "Write(tests/**/*)"
+    ],
+    "ask": [
+      "Bash(curl:*)",
+      "Bash(wget:*)",
+      "Bash(rm -rf /*)"
+    ],
+    "deny": [
+      "Edit(.git/**/*)",
+      "Edit(node_modules/**/*)"
+    ],
+    "defaultMode": "dontAsk"
+  },
+  "spinnerVerbs": {
+    "mode": "replace",
+    "verbs": [
+      "Thinking deeply",
+      "Exploring the codebase",
+      "Analyzing patterns",
+      "Connecting the dots",
+      "Crafting a solution",
+      "Running the numbers",
+      "Following the thread",
+      "Mapping dependencies",
+      "Tracing the logic",
+      "Weighing options"
+    ]
+  }
+}

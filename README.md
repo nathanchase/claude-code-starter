@@ -196,11 +196,38 @@ Most skills work out of the box, but some depend on external tools, MCP servers,
 
 ### MCP servers
 
-| MCP server | Needed by | Setup |
-|------------|-----------|-------|
-| **Chrome DevTools** | `browser-debug`, `performance-audit` | Load via `ToolSearch("chrome-devtools")`; start the debug bridge for the audit |
-| **Atlassian** | `jira-attachments`, `/ship` (Jira items) | Provides Jira issue metadata. Plus the env vars below for downloading attachment bytes |
-| **Error monitor** (e.g. Sentry) | `investigator` (optional, bug lens) | Only if your project has one wired up; the agent degrades gracefully without it |
+Add only the ones whose skills you use — either with the `claude mcp add` CLI, or by committing a `.mcp.json` at your project root (shared with everyone who clones the repo).
+
+| MCP server | Needed by | Get it from |
+|------------|-----------|-------------|
+| **Chrome DevTools** | `browser-debug`, `performance-audit` | [github.com/ChromeDevTools/chrome-devtools-mcp](https://github.com/ChromeDevTools/chrome-devtools-mcp) — runs locally via `npx` |
+| **Atlassian** (Jira) | `jira-attachments`, `/ship` (Jira items) | [Atlassian Remote MCP](https://www.atlassian.com/platform/remote-mcp-server) — hosted, OAuth. Provides issue metadata; also needs the env vars below for attachment bytes |
+| **Sentry** (or your error monitor) | `investigator` (optional bug lens) | [mcp.sentry.dev](https://mcp.sentry.dev) — hosted, OAuth. Other error monitors ship their own MCP; skip if you have none |
+
+**Add via the CLI:**
+
+```bash
+# Local (stdio) server — launched via npx
+claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest
+
+# Remote (hosted) servers — you'll authenticate in-session (run /mcp)
+claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
+claude mcp add --transport sse atlassian https://mcp.atlassian.com/v1/sse
+```
+
+**Or commit a `.mcp.json`** at the project root so the whole team gets the same servers:
+
+```json
+{
+  "mcpServers": {
+    "chrome-devtools": { "command": "npx", "args": ["chrome-devtools-mcp@latest"] },
+    "sentry":    { "type": "http", "url": "https://mcp.sentry.dev/mcp" },
+    "atlassian": { "type": "sse",  "url": "https://mcp.atlassian.com/v1/sse" }
+  }
+}
+```
+
+Hosted servers prompt for OAuth on first use — run `/mcp` to authenticate and check status. Endpoints change occasionally; confirm the current URL from each server's page linked above.
 
 ### Environment variables (Jira)
 

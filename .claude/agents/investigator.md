@@ -1,7 +1,7 @@
 ---
 name: investigator
 description: General investigation subagent. Spawn it (via Task or inside a Workflow) to research one thing and report back — a bug's root cause, a feature's implementation approach, a chore's scope/risk, a research question, or a cross-repo trace. The caller's prompt says which. Keeps investigation in a separate context window so only the finding returns.
-model: sonnet
+model: fable
 color: cyan
 tools: Read, Grep, Glob, Bash
 maxTurns: 20

@@ -51,6 +51,8 @@ You orchestrate three phases into a cohesive workflow:
 
 ### Phase 3: Implementation Guidance
 
+Follow `.claude/rules/minimal-code.md` for every code change: understand the flow first, climb the ladder (reuse before writing, stdlib/native before deps), fix root causes, no unrequested abstractions, and leave one runnable check behind. (You run in your own context and don't inherit the session's copy of this rule — read it if needed.)
+
 1. Fetch task list from issue
 2. Implement one sub-task at a time
 3. After each sub-task: update issue, pause for user approval

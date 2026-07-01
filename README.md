@@ -44,7 +44,6 @@ CLAUDE.md ──@──> AGENTS.md (single source of truth for project standards
 ├── skills/ ──────────── Slash-command workflows
 │   ├── ship/                   (any work item → shipped PR, driven by a /goal)
 │   ├── focused-committer/      (smart commit grouping)
-│   ├── worktree-workflow/      (isolated feature development)
 │   ├── branches-cleanup/       (auto-cleanup merged branches)
 │   ├── address-pr-comments/    (resolve PR review threads)
 │   ├── browser-debug/          (Chrome DevTools inspection)
@@ -151,8 +150,7 @@ The `permissions` block in `settings.json` controls what Claude can do without a
 |-------|---------|-------------|
 | Ship | `/ship [task \| #issue \| JIRA-KEY]` | Any work item → shipped PR. Resolves the item (GitHub / Jira / freeform, incl. images), investigates, plans, adversarially vets, implements, verifies, ships. Sets a `/goal` to run to completion. |
 | Focused Committer | `/focused-committer` | Analyzes changes, groups files by logical concern, proposes conventional commit messages, gets approval before committing |
-| Worktree Workflow | `/worktree-workflow` | Creates git worktrees for isolated feature development, tracks PR status, cleans up after merge |
-| Branches Cleanup | `/branches-cleanup` | Finds branches merged into base branch, removes associated worktrees, deletes local branches |
+| Branches Cleanup | `/branches-cleanup` | Finds branches merged into the base branch and deletes them locally |
 | Address PR Comments | `/address-pr-comments` | Fetches unresolved review threads, proposes fixes, implements approved changes, resolves threads |
 | Browser Debug | `/browser-debug` | Connects to browser via MCP tools, checks console errors, captures screenshots, identifies issues |
 | Test Runner | `/testing:test-runner` | Executes test suites with proper server management and debugging options |
@@ -240,22 +238,6 @@ Claude Code sessions are ephemeral, so knowledge is carried across them by two c
 **2. Project knowledge (team-shared, curated, committed).** `.claude/rules/project-knowledge.md` is checked into the repo and auto-loads every session, so **every author benefits** — the one thing auto memory can't do. It holds durable, repo-specific facts: architecture decisions, conventions, and gotchas. It's **curated**, not hook-written: when Claude (or you) learns something durable and team-worthy, **promote it** into this file and it ships to the team through a normal PR.
 
 > Put private per-project preferences in a gitignored `CLAUDE.local.md`.
-
-### Worktree-Based Development
-
-Instead of switching branches in the main repo (which disrupts the dev server, editor state, and node_modules), worktrees create isolated copies:
-
-```
-/project/              ← main repo on develop
-/project-auth-feature/ ← worktree for feature/auth
-/project-fix-login/    ← worktree for fix/login
-```
-
-The workflow:
-1. Plan is approved → `/worktree-workflow` creates branch + worktree
-2. All implementation happens in the worktree
-3. PR is created from the worktree
-4. After merge → worktree and branch are cleaned up
 
 ### Focused Commit Strategy
 

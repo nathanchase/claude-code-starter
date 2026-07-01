@@ -23,14 +23,6 @@ for branch in $merged_branches; do
         continue
     fi
 
-    # Check if branch has an associated worktree
-    worktree_path=$(git worktree list --porcelain | grep -B1 "branch refs/heads/$branch" | grep "worktree" | cut -d' ' -f2 || true)
-
-    if [ -n "$worktree_path" ] && [ -d "$worktree_path" ]; then
-        echo "Removing worktree: $worktree_path"
-        git worktree remove "$worktree_path" 2>/dev/null || true
-    fi
-
     # Delete the local branch
     echo "Deleting branch: $branch"
     git branch -d "$branch" 2>/dev/null || true

@@ -22,7 +22,6 @@ Skills are invoked via slash commands (e.g., `/focused-committer`) or natural la
 |-------|---------|---------|
 | **ship** | `/ship [task \| #issue \| KEY]` | Any work item → shipped PR. Resolves (GitHub/Jira/freeform), investigates, plans, vets, implements, verifies, ships. Sets a `/goal` to run to completion. |
 | **focused-committer** | `/focused-committer` | Smart commit grouping with conventional messages |
-| **worktree-workflow** | `/worktree-workflow` | Git worktree management for isolated development |
 | **branches-cleanup** | `/branches-cleanup` | Auto-cleanup of merged branches |
 | **address-pr-comments** | `/address-pr-comments` | Resolve PR review comments systematically |
 | **browser-debug** | `/browser-debug` | Browser inspection via MCP tools |
@@ -158,7 +157,7 @@ Some skills need external tools, MCP servers, or per-project values. Configure w
 ### New Feature Development (manual)
 ```
 1. Plan feature (use plan mode)
-2. /worktree-workflow (create isolated branch)
+2. Branch from the base branch
 3. Implement changes
 4. /testing:unit-tests (create tests)
 5. /focused-committer (commit changes)

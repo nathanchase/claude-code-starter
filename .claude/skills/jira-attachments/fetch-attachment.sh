@@ -4,9 +4,9 @@
 # Usage: fetch-attachment.sh <attachment_id> <output_path>
 #
 # Auth (from shell profile / env):
-#   ATLASSIAN_EMAIL      - email on your Atlassian account (e.g. you@o3apps.com)
+#   ATLASSIAN_EMAIL      - email on your Atlassian account (e.g. you@example.com)
 #   ATLASSIAN_API_TOKEN  - token from id.atlassian.com/manage-profile/security/api-tokens
-#   ATLASSIAN_SITE       - optional, defaults to o3apps.atlassian.net
+#   ATLASSIAN_SITE       - your Jira Cloud site host (e.g. your-site.atlassian.net)
 #
 # Notes:
 #  - Uses the SITE url form (Basic auth), NOT api.atlassian.com/ex/jira (that gateway
@@ -19,10 +19,11 @@ set -euo pipefail
 
 id="${1:?usage: fetch-attachment.sh <attachment_id> <output_path>}"
 out="${2:?usage: fetch-attachment.sh <attachment_id> <output_path>}"
-site="${ATLASSIAN_SITE:-o3apps.atlassian.net}"
 
 : "${ATLASSIAN_EMAIL:?set ATLASSIAN_EMAIL in your shell profile (~/.zshrc)}"
 : "${ATLASSIAN_API_TOKEN:?set ATLASSIAN_API_TOKEN in your shell profile (~/.zshrc)}"
+: "${ATLASSIAN_SITE:?set ATLASSIAN_SITE (e.g. your-site.atlassian.net) in your shell profile (~/.zshrc)}"
+site="${ATLASSIAN_SITE}"
 
 url="https://${site}/rest/api/3/attachment/content/${id}"
 

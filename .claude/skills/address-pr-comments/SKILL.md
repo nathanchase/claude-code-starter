@@ -1,6 +1,8 @@
 ---
 name: address-pr-comments
 description: Automatically address unresolved PR review comments, commit fixes, and resolve threads
+disable-model-invocation: true
+allowed-tools: Bash(gh *) Bash(git *) Read Edit Grep
 ---
 
 # Address PR Comments

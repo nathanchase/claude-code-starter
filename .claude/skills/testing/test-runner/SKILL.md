@@ -3,6 +3,8 @@ name: testing:test-runner
 description: |
   Execute test suites with proper setup and reporting.
   Use when running tests, checking test status, or debugging test failures.
+disable-model-invocation: false
+allowed-tools: Bash Read Grep
 ---
 
 # Test Runner

@@ -7,6 +7,8 @@ description: |
   - Transitioning from planning phase to coding phase
   - Creating a new feature, fix, or refactor that will need a PR
   Also use when user asks about worktree status or cleanup.
+disable-model-invocation: false
+allowed-tools: Bash(git *) Bash(gh *) Bash(bash *)
 ---
 
 # Worktree Workflow

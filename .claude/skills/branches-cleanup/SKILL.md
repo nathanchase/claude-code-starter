@@ -1,6 +1,8 @@
 ---
 name: branches-cleanup
 description: Automatically clean up local git branches that have been merged into the base branch
+disable-model-invocation: true
+allowed-tools: Bash(git *)
 ---
 
 # Cleanup Merged Branches

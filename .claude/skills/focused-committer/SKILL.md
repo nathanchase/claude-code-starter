@@ -1,6 +1,8 @@
 ---
 name: focused-committer
 description: Smart grouping of files for focused commits with detailed conventional commit messages
+disable-model-invocation: true
+allowed-tools: Bash(git *) Read Grep
 ---
 
 # Focused Committer

@@ -3,6 +3,8 @@ name: testing:test-coverage
 description: |
   Analyze and expand test coverage using intelligent prioritization.
   Use when checking coverage status, finding testing opportunities, or expanding coverage systematically.
+disable-model-invocation: false
+allowed-tools: Bash Read Grep Glob
 ---
 
 # Test Coverage Management

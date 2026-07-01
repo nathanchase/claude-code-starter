@@ -3,6 +3,8 @@ name: testing:e2e-tests
 description: |
   Create end-to-end tests using Playwright for user workflows.
   Use when testing user interactions, authentication flows, or full feature testing.
+disable-model-invocation: false
+allowed-tools: Read Write Edit Bash Grep Glob
 ---
 
 # E2E Test Creation

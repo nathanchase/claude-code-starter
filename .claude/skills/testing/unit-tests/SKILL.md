@@ -3,6 +3,8 @@ name: testing:unit-tests
 description: |
   Create comprehensive unit tests for components, modules, stores, and utilities.
   Use when asked to write tests, add test coverage, or test a specific file.
+disable-model-invocation: false
+allowed-tools: Read Write Edit Bash Grep Glob
 ---
 
 # Unit Test Creation

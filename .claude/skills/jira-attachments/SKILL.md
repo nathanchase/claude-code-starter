@@ -1,6 +1,8 @@
 ---
 name: jira-attachments
-description: Fetch and view/analyze image and file attachments from a Jira ticket (PC-#### or an o3apps.atlassian.net issue). Use when the user wants to see, describe, or analyze a screenshot/image/attachment on a Jira ticket, or references an image that only exists inside a ticket. Downloads the real bytes via the existing Atlassian MCP for metadata plus a personal API token for the binary, then reads the file so the image is actually viewable.
+description: Fetch and view/analyze image and file attachments from a Jira ticket. Use when the user wants to see, describe, or analyze a screenshot/image/attachment on a Jira ticket, or references an image that only exists inside a ticket. Downloads the real bytes via the existing Atlassian MCP for metadata plus a personal API token for the binary, then reads the file so the image is actually viewable.
+disable-model-invocation: false
+allowed-tools: Bash(bash *) Bash(gh *) Bash(curl *) Read
 ---
 
 # Jira attachments
@@ -16,19 +18,19 @@ is genuinely viewable (not just base64 text).
 The download step needs these in the shell profile (`~/.zshrc` or a sourced file):
 
 ```sh
-export ATLASSIAN_EMAIL="you@o3apps.com"          # email on your Atlassian account
-export ATLASSIAN_API_TOKEN="…"                    # id.atlassian.com/manage-profile/security/api-tokens
-# export ATLASSIAN_SITE="o3apps.atlassian.net"    # optional; this is the default
+export ATLASSIAN_EMAIL="you@example.com"          # email on your Atlassian account
+export ATLASSIAN_API_TOKEN="…"                     # id.atlassian.com/manage-profile/security/api-tokens
+export ATLASSIAN_SITE="your-site.atlassian.net"    # your Jira Cloud site host
 ```
 
-If a download fails with an auth error, the token/email are missing or wrong — stop and
+If a download fails with an auth error, the token/email/site are missing or wrong — stop and
 tell the user to set them; do not go hunting for credentials elsewhere.
 
 ## Steps
 
-1. **Resolve the ticket.** Accept `PC-####` or an issue URL. Default cloudId for o3apps is
-   `fe9b5680-010f-4bc1-80ac-0ecd82779417`; if unsure, call
-   `getAccessibleAtlassianResources` to confirm.
+1. **Resolve the ticket.** Accept a ticket key (e.g. `ABC-1234`) or an issue URL. Determine
+   the `cloudId` for the site by calling `getAccessibleAtlassianResources` (do not hardcode
+   it — it differs per site).
 
 2. **Get attachment metadata** via the MCP (no token needed):
    `getJiraIssue(cloudId, issueIdOrKey, fields:["summary","attachment"])`.

@@ -1,6 +1,8 @@
 ---
 name: browser-debug
 description: Use browser automation MCP tools to inspect pages for errors, console warnings, and visual issues.
+disable-model-invocation: false
+allowed-tools: Read Bash mcp__chrome-devtools
 ---
 
 # Browser Debug

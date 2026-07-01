@@ -212,7 +212,7 @@ claude mcp add chrome-devtools -- npx chrome-devtools-mcp@latest
 
 # Remote (hosted) servers — you'll authenticate in-session (run /mcp)
 claude mcp add --transport http sentry https://mcp.sentry.dev/mcp
-claude mcp add --transport sse atlassian https://mcp.atlassian.com/v1/sse
+claude mcp add --transport http atlassian https://mcp.atlassian.com/v1/mcp/authv2
 ```
 
 **Or commit a `.mcp.json`** at the project root so the whole team gets the same servers:
@@ -222,7 +222,7 @@ claude mcp add --transport sse atlassian https://mcp.atlassian.com/v1/sse
   "mcpServers": {
     "chrome-devtools": { "command": "npx", "args": ["chrome-devtools-mcp@latest"] },
     "sentry":    { "type": "http", "url": "https://mcp.sentry.dev/mcp" },
-    "atlassian": { "type": "sse",  "url": "https://mcp.atlassian.com/v1/sse" }
+    "atlassian": { "type": "http", "url": "https://mcp.atlassian.com/v1/mcp/authv2" }
   }
 }
 ```

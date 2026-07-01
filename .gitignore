@@ -7,6 +7,9 @@
 .claude/statsig/
 .claude/__store.db
 
+# Personal, per-project Claude instructions (not shared with the team)
+CLAUDE.local.md
+
 # OS
 .DS_Store
 Thumbs.db

@@ -3,17 +3,6 @@
     "CLAUDE_BASH_MAINTAIN_PROJECT_WORKING_DIR": "true"
   },
   "hooks": {
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "agent",
-            "prompt": "Check if .claude/rules/developer-context.md needs updating based on the conversation. Per .claude/rules/memory-maintenance.md, update when: an architectural/tooling decision was made, a dead end or gotcha was discovered, a new pattern about how the developer works was observed, project focus shifted, or meaningful work was completed. Do NOT update for trivial interactions or already-captured info. Read the current developer-context.md, and if it needs updates, edit it directly. Then respond {\"ok\": true}. If no update is needed, respond {\"ok\": true}.",
-            "timeout": 30
-          }
-        ]
-      }
-    ],
     "PostToolUse": [
       {
         "matcher": "Bash(git pull*)",

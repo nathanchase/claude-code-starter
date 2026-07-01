@@ -113,7 +113,7 @@ Agents handle complex multi-phase workflows with checkpoints and user confirmati
 ---
 name: my-agent
 description: What this agent orchestrates
-model: fable     # fable, opus, sonnet, or haiku
+model: inherit   # sonnet, opus, haiku, or inherit
 color: green     # optional terminal color
 ---
 ```

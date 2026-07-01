@@ -84,7 +84,7 @@ One parameterized `investigator` replaces the old fleet of five near-identical i
 ---
 name: my-agent
 description: What this agent orchestrates
-model: fable
+model: inherit
 ---
 
 # My Agent
@@ -95,7 +95,7 @@ Multi-step workflow instructions...
 Agent frontmatter options:
 - `name` - Agent identifier
 - `description` - When to trigger this agent
-- `model` - Which model to use (fable, opus, sonnet, or haiku)
+- `model` - Which model to use (sonnet, opus, haiku, or inherit)
 - `color` - Optional terminal color
 
 ## Rules

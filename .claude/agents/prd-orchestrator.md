@@ -1,7 +1,7 @@
 ---
 name: prd-orchestrator
 description: Orchestrates the complete PRD workflow from idea to implementation - creates PRD, generates tasks, and processes task list with checkpoints between phases.
-model: fable
+model: inherit
 color: green
 ---
 

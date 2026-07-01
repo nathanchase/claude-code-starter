@@ -146,6 +146,22 @@ Use for tasks requiring multiple rounds of search/analysis:
 - **Debugging workflow**: Check errors first → analyze stacktrace → fix → verify
 -->
 
+## External Integrations & Skill Requirements
+
+<!-- Declare the tools/MCP servers/credentials the bundled skills rely on, so
+     Claude knows what's available. See README "Requirements" for the full list.
+     Delete rows you don't use. -->
+
+<!-- Example:
+- **Base branch:** `main` (ship / verify-diff target this)
+- **Quality gates:** `<typecheck-command>`, `<lint-command>`, `<test-command>`
+- **/goal:** available (Claude Code v2.1.139+) — /ship runs toward a goal condition
+- **GitHub CLI:** `gh` authenticated — required by /ship (GitHub items), address-pr-comments
+- **Chrome DevTools MCP:** connected — required by browser-debug, performance-audit
+- **Atlassian MCP + env vars:** required by jira-attachments and /ship (Jira items)
+  (`ATLASSIAN_EMAIL`, `ATLASSIAN_API_TOKEN`, `ATLASSIAN_SITE` in shell profile)
+-->
+
 ## Configuration Reference
 
 <!-- Point to key config files -->

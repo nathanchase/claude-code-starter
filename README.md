@@ -18,7 +18,7 @@ cp claude-code-starter/AGENTS.md /path/to/your/project/
 # Customize
 # 1. Edit AGENTS.md — fill in your tooling, standards, and conventions
 # 2. Edit .claude/settings.json — adjust permissions, hooks, and linter commands
-# 3. Edit .claude/rules/developer-context.md — add your info
+# 3. Seed .claude/rules/project-knowledge.md — team-shared, committed facts (grows over time)
 # 4. Start a Claude Code session and it will read everything automatically
 ```
 
@@ -35,18 +35,27 @@ CLAUDE.md ──@──> AGENTS.md (single source of truth for project standards
 .claude/
 ├── settings.json ────── Hooks, permissions, spinner verbs
 ├── rules/ ───────────── Auto-loaded every session
-│   ├── memory-maintenance.md   (protocol for maintaining context)
-│   └── developer-context.md    (persistent memory across sessions)
-├── agents/ ──────────── Multi-step workflow orchestration
-│   ├── verify-app.md           (type check → lint → dev server → visual)
+│   ├── project-knowledge.md    (committed, team-shared memory — decisions, conventions, gotchas)
+│   ├── working-approach.md     (match the tool to the task: /ship, /goal, /loop, Workflows)
+│   └── minimal-code.md         (YAGNI ladder governing all code output)
+├── agents/ ──────────── Reusable subagents (own context windows)
+│   ├── investigator.md         (research one thing → report: bug/feature/chore/research/cross-repo)
 │   └── prd-orchestrator.md     (idea → PRD → tasks → implementation)
 ├── skills/ ──────────── Slash-command workflows
+│   ├── ship/                   (any work item → shipped PR, driven by a /goal)
 │   ├── focused-committer/      (smart commit grouping)
 │   ├── worktree-workflow/      (isolated feature development)
 │   ├── branches-cleanup/       (auto-cleanup merged branches)
 │   ├── address-pr-comments/    (resolve PR review threads)
 │   ├── browser-debug/          (Chrome DevTools inspection)
-│   └── testing/                (test runner, unit, e2e, coverage)
+│   ├── testing/                (test runner, unit, e2e, coverage)
+│   ├── jira-attachments/       (fetch & view Jira image/file attachments)
+│   ├── verify-diff/            (diff test results vs. base branch)
+│   ├── plan-analyzer/          (vet a plan .md against the codebase)
+│   ├── techdebt/               (scan for dead code, dupes, TODOs, big files)
+│   ├── performance-audit/      (Core Web Vitals audit via Chrome DevTools)
+│   ├── playwright-cli/         (scripted browser automation)
+│   └── writing-great-skills/   (reference for authoring skills)
 └── context/ ─────────── On-demand reference docs
     └── README.md               (how to use context files)
 ```
@@ -74,8 +83,9 @@ Files in `.claude/rules/` are automatically loaded at the start of every Claude 
 
 | File | Purpose |
 |------|---------|
-| `memory-maintenance.md` | Protocol for when and how to update developer-context.md |
-| `developer-context.md` | Persistent memory: decisions, patterns, pitfalls, session log |
+| `project-knowledge.md` | Committed, team-shared memory: architecture decisions, conventions, and gotchas — benefits all authors via source control |
+| `working-approach.md` | Match the tool to the task: `/ship`, `/goal`, `/loop`, or a dynamic Workflow |
+| `minimal-code.md` | YAGNI decision ladder governing all code output |
 
 **Add your own rules** for things Claude should always know:
 - API integration patterns
@@ -103,7 +113,7 @@ Agents handle complex multi-phase workflows with checkpoints and user confirmati
 ---
 name: my-agent
 description: What this agent orchestrates
-model: sonnet    # sonnet, opus, or haiku
+model: fable     # fable, opus, sonnet, or haiku
 color: green     # optional terminal color
 ---
 ```
@@ -114,7 +124,6 @@ Hooks in `settings.json` trigger actions automatically:
 
 | Hook | Event | Action |
 |------|-------|--------|
-| `Stop` | Session ends | Updates developer-context.md with session learnings |
 | `PostToolUse` (git pull) | After pulling | Cleans up merged branches |
 | `PostToolUse` (Write/Edit) | After file changes | Auto-formats with linter |
 
@@ -140,6 +149,7 @@ The `permissions` block in `settings.json` controls what Claude can do without a
 
 | Skill | Command | Description |
 |-------|---------|-------------|
+| Ship | `/ship [task \| #issue \| JIRA-KEY]` | Any work item → shipped PR. Resolves the item (GitHub / Jira / freeform, incl. images), investigates, plans, adversarially vets, implements, verifies, ships. Sets a `/goal` to run to completion. |
 | Focused Committer | `/focused-committer` | Analyzes changes, groups files by logical concern, proposes conventional commit messages, gets approval before committing |
 | Worktree Workflow | `/worktree-workflow` | Creates git worktrees for isolated feature development, tracks PR status, cleans up after merge |
 | Branches Cleanup | `/branches-cleanup` | Finds branches merged into base branch, removes associated worktrees, deletes local branches |
@@ -149,26 +159,87 @@ The `permissions` block in `settings.json` controls what Claude can do without a
 | Unit Tests | `/testing:unit-tests` | Generates unit tests for components, modules, stores following project patterns |
 | E2E Tests | `/testing:e2e-tests` | Creates Playwright E2E tests for user workflows with proper setup |
 | Test Coverage | `/testing:test-coverage` | Analyzes coverage, identifies high-impact testing opportunities, tracks progress |
+| Jira Attachments | `/jira-attachments [KEY]` | Downloads and views image/file attachments from a Jira ticket (metadata via MCP, bytes via API token). Used by `/ship` for Jira items. |
+| Verify Diff | `/verify-diff` | Runs tests/typecheck/lint on the current branch vs. the base branch and reports regressions before push |
+| Plan Analyzer | `/plan-analyzer [plan.md]` | Verifies a plan's file references, assumptions, and risks against the actual codebase; returns a readiness verdict |
+| Techdebt | `/techdebt` | Scans for duplicated code, dead exports, unused deps, TODO/FIXME, and oversized files |
+| Performance Audit | `/performance-audit [url]` | Audits Core Web Vitals (LCP/INP/CLS) with DOM-element attribution via Chrome DevTools MCP |
+| Playwright CLI | `/playwright-cli` | Scripted browser automation: navigate, fill forms, screenshot, extract, trace |
+| Writing Great Skills | `/writing-great-skills` | Reference for authoring predictable, well-structured skills |
 
 ## Agents Reference
 
 | Agent | Trigger | Description |
 |-------|---------|-------------|
-| Verify App | After changes | Runs type check → lint → dev server → visual verification in sequence, stops on first failure |
+| Investigator | Spawned during `/ship` or a Workflow | Researches one thing in its own context and reports back — a bug root cause, feature approach, chore scope/risk, research question, or cross-repo trace. Parameterized by the caller's prompt. |
 | PRD Orchestrator | "Let's build [feature]" | Guides complete feature development: PRD creation → task generation → step-by-step implementation with checkpoints |
+
+> One parameterized `investigator` replaces the old fleet of five near-identical investigation agents. Diff-review is handled by the built-in `/code-review` (and, for high-value work, an adversarial-verification Workflow) rather than a bespoke verifier agent. See **Requirements** for the per-project values these assume.
+
+## Requirements
+
+Most skills work out of the box, but some depend on external tools, MCP servers, or per-project values. Configure what the skills you plan to use need:
+
+### Per-project values (workflow skills)
+
+`/ship` and `verify-diff` are written against generic placeholders. Before relying on them, set the real values (they're called out inline in each SKILL.md):
+
+- **Base branch** — they default to `main`; change to `develop` or your integration branch.
+- **Quality-gate commands** — your project's typecheck / lint / test commands (read from `package.json` scripts or your build config). These skills say "run the quality gates"; wire in the concrete commands.
+- **Git identity** — assumed already configured (`git config user.name/email`); the skills don't set it.
+- **`/goal` support** — `/ship` sets a `/goal` (requires Claude Code v2.1.139+). If unavailable, follow the same completion condition manually.
+
+### CLI tools
+
+| Tool | Needed by | Notes |
+|------|-----------|-------|
+| **GitHub CLI (`gh`)**, authenticated | `/ship` (GitHub items), `address-pr-comments` | Reads issues, opens PRs, resolves review threads |
+| **`playwright-cli`** | `playwright-cli`, `browser-debug`, e2e testing | Scripted browser automation |
+
+### MCP servers
+
+| MCP server | Needed by | Setup |
+|------------|-----------|-------|
+| **Chrome DevTools** | `browser-debug`, `performance-audit` | Load via `ToolSearch("chrome-devtools")`; start the debug bridge for the audit |
+| **Atlassian** | `jira-attachments`, `/ship` (Jira items) | Provides Jira issue metadata. Plus the env vars below for downloading attachment bytes |
+| **Error monitor** (e.g. Sentry) | `investigator` (optional, bug lens) | Only if your project has one wired up; the agent degrades gracefully without it |
+
+### Environment variables (Jira)
+
+`jira-attachments` (used by `/ship` for Jira items) downloads attachment binaries via a personal Atlassian API token. Add to your shell profile:
+
+```sh
+export ATLASSIAN_EMAIL="you@example.com"          # email on your Atlassian account
+export ATLASSIAN_API_TOKEN="…"                     # id.atlassian.com/manage-profile/security/api-tokens
+export ATLASSIAN_SITE="your-site.atlassian.net"    # your Jira Cloud site host
+```
 
 ## Methodologies
 
-### Persistent Memory (developer-context.md)
+### Dynamic Workflows, `/goal`, and `/loop`
 
-Claude Code sessions are ephemeral — context is lost between sessions. The memory maintenance system solves this:
+The starter favors **matching the tool to the task** over one always-on pipeline (`.claude/rules/working-approach.md` encodes this). Claude now writes its own harness per task, so heavy predefined orchestration is usually unnecessary — and burns tokens. Ask *"does this really need more compute?"* before escalating.
 
-1. **Rules auto-load** `developer-context.md` every session
-2. **Stop hook** triggers an agent to update it when the session ends
-3. **Sections track**: developer preferences, current focus, decisions, patterns, pitfalls, session log
-4. **Protocol** in `memory-maintenance.md` defines when to update vs. skip
+| Primitive | Use it for | How |
+|-----------|-----------|-----|
+| **`/ship`** | Taking a work item to a merged PR | Resolves any input (GitHub / Jira / freeform), sets a `/goal`, and runs plan → vet → implement → verify → ship |
+| **`/goal <condition>`** | Any task with a verifiable end state | A fast-model evaluator checks after every turn and keeps Claude going until the condition holds. Write a *measurable* condition (test result, exit code, empty queue) with a turn bound. |
+| **`/loop <interval> <cmd>`** | Recurring / monitoring work | Re-runs on a time interval — continuous triage, polling a build, periodic `/techdebt` scans |
+| **Dynamic Workflow** | Complex fan-out / verify / audit / migration | Claude composes a harness on the fly: classify-and-act, fan-out-and-synthesize, adversarial verification, loop-until-done. Subagents run in isolated context windows. |
 
-This creates a living document that gives Claude continuity across sessions without manual effort.
+Subagents (like the `investigator` agent) matter because separate context windows structurally counter **agentic laziness** (declaring "done" at 35/50), **self-preferential bias** (trusting your own output when verifying), and **goal drift** over many turns.
+
+**Don't over-engineer.** Most coding tasks don't need a panel of reviewers or a fan-out of agents. Reserve Workflows for genuinely complex, high-value work. Fill in the per-project values from the Requirements section before relying on `/ship`.
+
+### Persistent Memory — Two Tiers
+
+Claude Code sessions are ephemeral, so knowledge is carried across them by two complementary mechanisms. The starter uses both rather than reinventing either:
+
+**1. Auto memory (personal, automatic, machine-local).** Claude Code's built-in [auto memory](https://code.claude.com/docs/en/memory) is on by default (v2.1.59+). Claude accumulates build commands, debugging insights, and preferences on its own at `~/.claude/projects/<project>/memory/`, deciding what's worth keeping. It's **machine-local** — it never reaches your teammates and isn't in source control. Nothing to configure; it just works.
+
+**2. Project knowledge (team-shared, curated, committed).** `.claude/rules/project-knowledge.md` is checked into the repo and auto-loads every session, so **every author benefits** — the one thing auto memory can't do. It holds durable, repo-specific facts: architecture decisions, conventions, and gotchas. It's **curated**, not hook-written: when Claude (or you) learns something durable and team-worthy, **promote it** into this file and it ships to the team through a normal PR.
+
+> Put private per-project preferences in a gitignored `CLAUDE.local.md`.
 
 ### Worktree-Based Development
 
@@ -260,8 +331,8 @@ Replace all `<!-- comment -->` placeholders with your project's:
 
 ### 4. Agents
 
-- Update `verify-app.md` with your actual build/lint/dev commands
-- Add agents for complex workflows specific to your project
+- The `investigator` agent is generic — no edits needed; it adapts to the caller's prompt
+- Add agents for reusable subagent roles specific to your project (each runs in its own context window)
 
 ### 5. Context Files
 

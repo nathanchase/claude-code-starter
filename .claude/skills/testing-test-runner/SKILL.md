@@ -1,5 +1,5 @@
 ---
-name: testing:test-runner
+name: testing-test-runner
 description: |
   Execute test suites with proper setup and reporting.
   Use when running tests, checking test status, or debugging test failures.

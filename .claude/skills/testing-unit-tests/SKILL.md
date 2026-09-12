@@ -1,5 +1,5 @@
 ---
-name: testing:unit-tests
+name: testing-unit-tests
 description: |
   Create comprehensive unit tests for components, modules, stores, and utilities.
   Use when asked to write tests, add test coverage, or test a specific file.
@@ -13,8 +13,8 @@ Create unit tests following project conventions.
 
 ## Usage
 
-- `/testing:unit-tests [target]` - Create tests for specific file
-- `/testing:unit-tests scan` - Find files needing tests
+- `/testing-unit-tests [target]` - Create tests for specific file
+- `/testing-unit-tests scan` - Find files needing tests
 
 ## Test Patterns
 

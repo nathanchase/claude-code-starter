@@ -1,5 +1,5 @@
 ---
-name: testing:test-coverage
+name: testing-test-coverage
 description: |
   Analyze and expand test coverage using intelligent prioritization.
   Use when checking coverage status, finding testing opportunities, or expanding coverage systematically.
@@ -13,9 +13,9 @@ Track and expand test coverage systematically.
 
 ## Usage
 
-- `/testing:test-coverage status` - Current coverage metrics
-- `/testing:test-coverage opportunities` - Find high-impact files
-- `/testing:test-coverage expand [area]` - Expand specific area
+- `/testing-test-coverage status` - Current coverage metrics
+- `/testing-test-coverage opportunities` - Find high-impact files
+- `/testing-test-coverage expand [area]` - Expand specific area
 
 ## Priority Matrix
 
@@ -34,7 +34,7 @@ Track and expand test coverage systematically.
 
 1. Run coverage report to identify targets
 2. Pick 2-3 high-priority files
-3. Create tests using appropriate patterns (see `testing:unit-tests` skill)
+3. Create tests using appropriate patterns (see `testing-unit-tests` skill)
 4. Verify coverage improvement
 5. Repeat
 

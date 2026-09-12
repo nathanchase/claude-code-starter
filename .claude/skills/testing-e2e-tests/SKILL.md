@@ -1,5 +1,5 @@
 ---
-name: testing:e2e-tests
+name: testing-e2e-tests
 description: |
   Create end-to-end tests using Playwright for user workflows.
   Use when testing user interactions, authentication flows, or full feature testing.
@@ -13,8 +13,8 @@ Create Playwright E2E tests for user workflows.
 
 ## Usage
 
-- `/testing:e2e-tests [feature]` - Create E2E tests for feature
-- `/testing:e2e-tests status` - Check E2E coverage status
+- `/testing-e2e-tests [feature]` - Create E2E tests for feature
+- `/testing-e2e-tests status` - Check E2E coverage status
 
 ## Test Structure
 

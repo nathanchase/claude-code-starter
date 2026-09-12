@@ -19,7 +19,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "bash -c 'filepath=\"$TOOL_INPUT_FILE_PATH\"; case \"$filepath\" in *.ts|*.js|*.mjs) npx eslint --fix \"$filepath\" 2>/dev/null;; esac'",
+            "command": "bash -c 'f=$(jq -r \".tool_input.file_path // empty\"); case \"$f\" in *.ts|*.js|*.mjs) npx eslint --fix \"$f\" 2>/dev/null;; esac'",
             "statusMessage": "Auto-formatting with eslint"
           }
         ]

@@ -12,7 +12,9 @@ Critically review an implementation plan file against the actual codebase. Verif
 
 ## Input
 
-The user provides a path to a `.md` plan file (typically in `~/.claude/plans/`). If no path is given, check `~/.claude/plans/` for the most recently modified `.md` file and confirm with the user.
+The user provides a path to a `.md` plan file (typically in `.claude/plans/`). If no path is given, check `.claude/plans/` for the most recently modified `.md` file and confirm with the user.
+
+Plans live in the repo, not in `~/.claude/`. A plan in your home directory is machine-local: it never reaches a teammate and never gets reviewed. See `.claude/plans/README.md`.
 
 ## Workflow
 

@@ -194,6 +194,10 @@ function parseArgs(argv) {
     else if (a === '--headed') { once(a); opts.headed = true; }
     else fail(`unknown argument "${a}"`);
   }
+  // Routes win over sets in the resolution below, so passing both would sweep
+  // the routes and silently ignore the set — a clean pass over something the
+  // caller never asked for.
+  if (opts.routes && opts.sets) fail('--routes and --set are mutually exclusive');
   return opts;
 }
 
@@ -270,23 +274,30 @@ try {
       const resp = await page.goto(BASE + route, { waitUntil: 'load', timeout: 60000 });
       status = resp?.status() ?? null;
       await page.waitForTimeout(opts.settle);
+      // Read here, and only here. After the settle wait, because a client-side
+      // route guard redirects during hydration, which is after `goto` resolves —
+      // reading any earlier catches server-side 3xx chains only. But before the
+      // scroll below, because a page may rewrite its own URL with
+      // history.replaceState as you scroll (infinite-scroll pagination does
+      // exactly that), and that is not a redirect.
+      finalUrl = page.url();
       // Half a page down, to mount whatever is lazy without chasing the footer.
       await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight / 2)).catch(() => {});
       // Fixed pause for whatever the scroll mounted. --settle is the knob for a
       // slow page; a second one nothing sets is config for a constant.
       await page.waitForTimeout(2500);
-      // Read AFTER settling. A client-side auth guard redirects during
-      // hydration, which is after `goto` resolves, so reading it any earlier
-      // still sees the original URL and misses the common case entirely.
-      finalUrl = page.url();
     }
     catch (e) {
       navError = String(e).split('\n')[0];
       // Still worth reading: a timeout mid-redirect leaves the page on the
-      // destination, and that is exactly what you want reported. Guarded,
-      // because this runs exactly when the page may be gone, and letting it
-      // throw would turn one bad route into a fatal for the whole sweep.
-      try { finalUrl = page.url(); }
+      // destination, and that is what you want reported. Guarded twice over —
+      // this runs exactly when the page may be gone, and a failed navigation
+      // leaves page.url() at about:blank, whose pathname is "blank" and would
+      // otherwise be reported as a redirect on every timed-out route.
+      try {
+        const url = page.url();
+        finalUrl = /^https?:/.test(url) ? url : null;
+      }
       catch { /* page is gone; leave finalUrl null */ }
     }
     const ms = Date.now() - started;
@@ -315,5 +326,10 @@ catch (e) {
 finally {
   await browser?.close().catch(() => {});
   emitResults();
-  if (fatal) process.exit(1);
+  // `process.exitCode`, not `process.exit()`. stdout is only synchronous when
+  // it is a file or a TTY; through a pipe it is async, and a forced exit can
+  // truncate or drop the JSON that was just written — reintroducing the empty
+  // result this whole guard exists to prevent, for anyone who pipes to jq
+  // instead of redirecting to a file.
+  if (fatal) process.exitCode = 1;
 }

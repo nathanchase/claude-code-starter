@@ -283,8 +283,11 @@ try {
     catch (e) {
       navError = String(e).split('\n')[0];
       // Still worth reading: a timeout mid-redirect leaves the page on the
-      // destination, and that is exactly what you want reported.
-      finalUrl = await page.url();
+      // destination, and that is exactly what you want reported. Guarded,
+      // because this runs exactly when the page may be gone, and letting it
+      // throw would turn one bad route into a fatal for the whole sweep.
+      try { finalUrl = page.url(); }
+      catch { /* page is gone; leave finalUrl null */ }
     }
     const ms = Date.now() - started;
 

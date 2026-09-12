@@ -132,6 +132,9 @@ function checkWellKnown() {
   return checks;
 }
 
+/** A line that is a shell command, as opposed to prose about one. */
+const COMMAND_LINE_RE = /^(?:npx|npm|pnpm|yarn|bunx?|node|playwright|sudo|apt(?:-get)?)\s/;
+
 function fail(message) {
   process.stderr.write(`console-smoke: ${message}\n`);
   process.exit(2);
@@ -320,7 +323,22 @@ try {
 catch (e) {
   // Recorded rather than rethrown, so `finally` still emits a readable document
   // with `fatal` set. Exit code is non-zero below.
-  fatal = String(e.stack ?? e).split('\n').slice(0, 3).join(' | ');
+  //
+  // Playwright's launch error is a one-line message followed by a box-drawing
+  // banner, so a naive first-three-lines slice captured the border and the
+  // words "Looks like Playwright was just installed or updated" while pushing
+  // the actual remedy out. Strip the box characters, drop what is left empty,
+  // then keep the message and whichever line tells you what to run.
+  const lines = String(e.stack ?? e)
+    .split('\n')
+    .map(line => line.replace(/[\u2500-\u257f]/g, '').trim())
+    .filter(Boolean);
+  // Prefer a line that is itself a runnable command over the prose introducing
+  // one: Playwright's banner says "Please run the following command" on one
+  // line and `npx playwright install` on the next, and only the second is
+  // actionable.
+  const remedy = lines.slice(1).find(line => COMMAND_LINE_RE.test(line));
+  fatal = (remedy ? [lines[0], remedy] : lines.slice(0, 3)).join(' | ');
   process.stderr.write(`console-smoke: run failed before completing: ${fatal}\n`);
 }
 finally {

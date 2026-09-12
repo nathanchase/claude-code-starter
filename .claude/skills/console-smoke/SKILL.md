@@ -1,7 +1,7 @@
 ---
 name: console-smoke
 description: Drive a real browser across the app's highest-traffic routes and collect every console error, page error, failed request and 4xx response. Use to find runtime problems that typecheck, lint and the unit suite all pass over — hydration mismatches, dropped meta tags, image 403s, logging noise.
-argument-hint: "[--set core,detail,browse] [--routes /a /b]"
+argument-hint: "[--set core,detail,browse | --routes /a /b]"
 allowed-tools: Read Bash Grep Glob
 disable-model-invocation: false
 ---
@@ -54,13 +54,25 @@ whatever routes finished. A failure that stopped the run outright also sets
 `"fatal"`. **Check both before reading a result as a clean sweep, and check the
 file is not empty first:**
 
+Run this **after the background job reports it has exited**, and treat it as the
+gate before any other query:
+
 ```bash
-[ -s .data/smoke/latest.json ] || echo 'EMPTY RESULT - the run never emitted anything'
-jq -r '"partial=\(.partial)  fatal=\(.fatal // "none")  routes=\(.results|length)/\(.requested)"' .data/smoke/latest.json
+if [ -s .data/smoke/latest.json ]; then
+  jq -r '"partial=\(.partial)  fatal=\(.fatal // "none")  routes=\(.results|length)/\(.requested)"' .data/smoke/latest.json
+else
+  echo 'NO RESULT - the run wrote nothing. Read .data/smoke/latest.progress and the stderr.'
+fi
 ```
 
-That first line matters: every `jq` query against a zero-byte file prints
-nothing and exits 0, so an empty result reads exactly like a clean sweep.
+The `if` is not decoration. Every `jq` query against a zero-byte file prints
+nothing and exits 0, so piping an empty file into the checks below reads exactly
+like a clean sweep. The run exits 1 on a fatal, but `>` sends stdout to the file
+and that exit code is easy to miss.
+
+The file is legitimately zero bytes for the whole sweep — the JSON is written
+once at the end — so this says nothing useful while the run is still going. Watch
+`.data/smoke/latest.progress` for that.
 
 Narrow it while iterating on one area:
 
@@ -70,8 +82,16 @@ node .claude/skills/console-smoke/console-smoke.mjs --routes /about "/search?q=t
 ```
 
 Other flags: `--settle <ms>` (default 4000) for slow pages, `--headed` to watch
-it happen. Each flag may be given once; a repeat exits 2 rather than silently
-keeping the last one.
+it happen.
+
+Two argument rules, both enforced with exit 2 rather than a silent default:
+**`--set` and `--routes` are mutually exclusive** (routes would win and the set
+would be ignored), and **each flag may be given only once** (a repeat used to
+keep the last value and drop the first).
+
+Exit 2 happens before any JSON is written, so a bad invocation through `>` leaves
+the result file truncated to zero bytes. Read the stderr line rather than the
+file when the run exits non-zero immediately.
 
 ### The `wellKnown` block
 

@@ -34,20 +34,26 @@ CLAUDE.md ──@──> AGENTS.md (single source of truth for project standards
 
 .claude/
 ├── settings.json ────── Hooks, permissions, spinner verbs
+├── REVIEW.md ────────── Review policy: passes, severity, effort by diff size, exclusions
 ├── rules/ ───────────── Auto-loaded every session
 │   ├── project-knowledge.md    (committed, team-shared memory — decisions, conventions, gotchas)
-│   ├── working-approach.md     (match the tool to the task: /ship, /goal, /loop, Workflows)
+│   ├── working-approach.md     (match the tool to the task; /goal discipline; model routing)
 │   └── minimal-code.md         (YAGNI ladder governing all code output)
+├── plans/ ───────────── Committed plan artifacts, one per piece of work in flight
+│   ├── README.md               (naming, four required sections, the handoff test)
+│   └── archive/                (finished work)
 ├── agents/ ──────────── Reusable subagents (own context windows)
-│   ├── investigator.md         (research one thing → report: bug/feature/chore/research/cross-repo)
-│   └── prd-orchestrator.md     (idea → PRD → tasks → implementation)
+│   └── investigator.md         (research one thing → report: bug/feature/chore/research/cross-repo)
 ├── skills/ ──────────── Slash-command workflows
-│   ├── ship/                   (any work item → shipped PR, driven by a /goal)
+│   ├── autopilot/              (THE ENGINE: plan-refine → implement → verify-fix → ship → review-fix)
+│   ├── build-feature/          (front end: intent → tasks → autopilot, behind a hard PR gate)
+│   ├── console-smoke/          (real browser over your routes; console errors, 4xx, failed requests)
+│   ├── ship/                   (front end: resolve item → plan → vet → /goal → hands to autopilot)
 │   ├── focused-committer/      (smart commit grouping)
 │   ├── branches-cleanup/       (auto-cleanup merged branches)
 │   ├── address-pr-comments/    (resolve PR review threads)
 │   ├── browser-debug/          (Chrome DevTools inspection)
-│   ├── testing/                (test runner, unit, e2e, coverage)
+│   ├── testing-*/              (test runner, unit, e2e, coverage)
 │   ├── jira-attachments/       (fetch & view Jira image/file attachments)
 │   ├── verify-diff/            (diff test results vs. base branch)
 │   ├── plan-analyzer/          (vet a plan .md against the codebase)
@@ -83,7 +89,7 @@ Files in `.claude/rules/` are automatically loaded at the start of every Claude 
 | File | Purpose |
 |------|---------|
 | `project-knowledge.md` | Committed, team-shared memory: architecture decisions, conventions, and gotchas — benefits all authors via source control |
-| `working-approach.md` | Match the tool to the task: `/ship`, `/goal`, `/loop`, or a dynamic Workflow |
+| `working-approach.md` | Match the tool to the task (`/autopilot`, `/ship`, `/goal`, `/loop`, Workflows), plus the `/goal` discipline and the model/effort routing ladder for subagents |
 | `minimal-code.md` | YAGNI decision ladder governing all code output |
 
 **Add your own rules** for things Claude should always know:
@@ -148,15 +154,18 @@ The `permissions` block in `settings.json` controls what Claude can do without a
 
 | Skill | Command | Description |
 |-------|---------|-------------|
-| Ship | `/ship [task \| #issue \| JIRA-KEY]` | Any work item → shipped PR. Resolves the item (GitHub / Jira / freeform, incl. images), investigates, plans, adversarially vets, implements, verifies, ships. Sets a `/goal` to run to completion. |
+| Build Feature | `/build-feature [desc \| #issue]` | For a feature large enough to need a task list. Captures the intent interactively (problem, outcome, constraints, non-goals, open questions), generates parent and sub-tasks onto the issue, investigates, then drives `/autopilot --through verify` and holds a hard gate on every expected PR. |
+| Console Smoke | `/console-smoke` | Drives a real browser across your highest-traffic routes and collects every console error, page error, failed request and 4xx. Catches what typecheck, lint and unit tests all pass over. |
+| Autopilot | `/autopilot [task \| #issue]` | **The execution engine.** Plan-refine loop → implement (fresh subagent) → verify-fix loop → ship → review-fix loop → report. Autonomous by default; `--plan` / `--vetted` / `--ask` / `--through verify` let a front end drive it. |
+| Ship | `/ship [task \| #issue \| JIRA-KEY]` | The front end. Resolves the item (GitHub / Jira / freeform, incl. images), branches, investigates, plans, adversarially vets, sets a `/goal`, then hands to `/autopilot`. |
 | Focused Committer | `/focused-committer` | Analyzes changes, groups files by logical concern, proposes conventional commit messages, gets approval before committing |
 | Branches Cleanup | `/branches-cleanup` | Finds branches merged into the base branch and deletes them locally |
 | Address PR Comments | `/address-pr-comments` | Fetches unresolved review threads, proposes fixes, implements approved changes, resolves threads |
 | Browser Debug | `/browser-debug` | Connects to browser via MCP tools, checks console errors, captures screenshots, identifies issues |
-| Test Runner | `/testing:test-runner` | Executes test suites with proper server management and debugging options |
-| Unit Tests | `/testing:unit-tests` | Generates unit tests for components, modules, stores following project patterns |
-| E2E Tests | `/testing:e2e-tests` | Creates Playwright E2E tests for user workflows with proper setup |
-| Test Coverage | `/testing:test-coverage` | Analyzes coverage, identifies high-impact testing opportunities, tracks progress |
+| Test Runner | `/testing-test-runner` | Executes test suites with proper server management and debugging options |
+| Unit Tests | `/testing-unit-tests` | Generates unit tests for components, modules, stores following project patterns |
+| E2E Tests | `/testing-e2e-tests` | Creates Playwright E2E tests for user workflows with proper setup |
+| Test Coverage | `/testing-test-coverage` | Analyzes coverage, identifies high-impact testing opportunities, tracks progress |
 | Jira Attachments | `/jira-attachments [KEY]` | Downloads and views image/file attachments from a Jira ticket (metadata via MCP, bytes via API token). Used by `/ship` for Jira items. |
 | Verify Diff | `/verify-diff` | Runs tests/typecheck/lint on the current branch vs. the base branch and reports regressions before push |
 | Plan Analyzer | `/plan-analyzer [plan.md]` | Verifies a plan's file references, assumptions, and risks against the actual codebase; returns a readiness verdict |
@@ -169,8 +178,7 @@ The `permissions` block in `settings.json` controls what Claude can do without a
 
 | Agent | Trigger | Description |
 |-------|---------|-------------|
-| Investigator | Spawned during `/ship` or a Workflow | Researches one thing in its own context and reports back — a bug root cause, feature approach, chore scope/risk, research question, or cross-repo trace. Parameterized by the caller's prompt. |
-| PRD Orchestrator | "Let's build [feature]" | Guides complete feature development: PRD creation → task generation → step-by-step implementation with checkpoints |
+| Investigator | Spawned during `/ship`, `/autopilot` or a Workflow | Researches one thing in its own context and reports back — a bug root cause, feature approach, chore scope/risk, research question, or cross-repo trace. Parameterized by the caller's prompt. |
 
 > One parameterized `investigator` replaces the old fleet of five near-identical investigation agents. Diff-review is handled by the built-in `/code-review` (and, for high-value work, an adversarial-verification Workflow) rather than a bespoke verifier agent. See **Requirements** for the per-project values these assume.
 
@@ -180,18 +188,22 @@ Most skills work out of the box, but some depend on external tools, MCP servers,
 
 ### Per-project values (workflow skills)
 
-`/ship` and `verify-diff` are written against generic placeholders. Before relying on them, set the real values (they're called out inline in each SKILL.md):
+`/autopilot`, `/ship` and `verify-diff` are written against generic placeholders. Before relying on them, set the real values (they're called out inline in each SKILL.md):
 
-- **Base branch** — they default to `main`; change to `develop` or your integration branch.
+- **Base branch** — they default to `main`; change to `develop` or your integration branch. `/build-feature` needs the same.
 - **Quality-gate commands** — your project's typecheck / lint / test commands (read from `package.json` scripts or your build config). These skills say "run the quality gates"; wire in the concrete commands.
 - **Git identity** — assumed already configured (`git config user.name/email`); the skills don't set it.
-- **`/goal` support** — `/ship` sets a `/goal` (requires Claude Code v2.1.139+). If unavailable, follow the same completion condition manually.
+- **`/goal` support** — `/ship` and `/build-feature` each set a `/goal` (requires Claude Code v2.1.139+). If unavailable, follow the same completion condition manually.
+- **`console-smoke` routes** — fill in `ROUTE_SETS` at the top of `.claude/skills/console-smoke/console-smoke.mjs`. It ships with `/` only.
+- **Review policy** — `.claude/REVIEW.md` ships with a generic raise-to-high list. Fill in your own high-blast-radius paths: the ones where a small diff can still break everything.
 
 ### CLI tools
 
 | Tool | Needed by | Notes |
 |------|-----------|-------|
-| **GitHub CLI (`gh`)**, authenticated | `/ship` (GitHub items), `address-pr-comments` | Reads issues, opens PRs, resolves review threads |
+| **GitHub CLI (`gh`)**, authenticated | `/autopilot`, `/ship`, `/build-feature`, `address-pr-comments` | Reads issues, opens PRs, resolves review threads |
+| **`@playwright/test`** + Chromium, and `curl` | `console-smoke` | A real browser to drive; curl for the well-known probe (see that skill on why not `fetch`) |
+| **`jq`** | The `Write\|Edit` formatter hook in `settings.json` | Hooks get their input as JSON on stdin. Without `jq` the hook reads an empty path and silently does nothing |
 | **`playwright-cli`** | `playwright-cli`, `browser-debug`, e2e testing | Scripted browser automation |
 
 ### MCP servers
@@ -247,14 +259,51 @@ The starter favors **matching the tool to the task** over one always-on pipeline
 
 | Primitive | Use it for | How |
 |-----------|-----------|-----|
-| **`/ship`** | Taking a work item to a merged PR | Resolves any input (GitHub / Jira / freeform), sets a `/goal`, and runs plan → vet → implement → verify → ship |
+| **`/autopilot`** | Any bug, feature or chore, delivered unattended | The engine: plan-refine → implement → verify-fix → ship → **review-fix after the PR is open** → report |
+| **`/ship`** | Taking a tracker item to a merged PR | Resolves any input (GitHub / Jira / freeform, incl. images), plans, adversarially vets, sets a `/goal`, then hands to `/autopilot` |
+| **`/build-feature`** | A feature that needs a task list before it can be planned | Interviews for the intent, writes the issue, generates tasks, then drives `/autopilot --through verify` behind a hard PR gate |
 | **`/goal <condition>`** | Any task with a verifiable end state | A fast-model evaluator checks after every turn and keeps Claude going until the condition holds. Write a *measurable* condition (test result, exit code, empty queue) with a turn bound. |
 | **`/loop <interval> <cmd>`** | Recurring / monitoring work | Re-runs on a time interval — continuous triage, polling a build, periodic `/techdebt` scans |
 | **Dynamic Workflow** | Complex fan-out / verify / audit / migration | Claude composes a harness on the fly: classify-and-act, fan-out-and-synthesize, adversarial verification, loop-until-done. Subagents run in isolated context windows. |
 
 Subagents (like the `investigator` agent) matter because separate context windows structurally counter **agentic laziness** (declaring "done" at 35/50), **self-preferential bias** (trusting your own output when verifying), and **goal drift** over many turns.
 
-**Don't over-engineer.** Most coding tasks don't need a panel of reviewers or a fan-out of agents. Reserve Workflows for genuinely complex, high-value work. Fill in the per-project values from the Requirements section before relying on `/ship`.
+**Don't over-engineer.** Most coding tasks don't need a panel of reviewers or a fan-out of agents. Reserve Workflows for genuinely complex, high-value work. Fill in the per-project values from the Requirements section before relying on `/autopilot` or `/ship`.
+
+### One Engine, Thin Front Ends
+
+**Which front end.** `/ship` takes an item that already exists and is small enough to plan in one pass - a bug, a tweak, a well-scoped ticket. `/build-feature` is for work that needs a task list before anyone can plan it, and it starts by *creating* the issue through an interview. If you can already state the acceptance criteria, use `/ship`; if the first honest answer is "it depends what we decide", use `/build-feature`. `/build-feature` is user-invoked only, so Claude will not reach for it on its own.
+
+`/autopilot` owns plan-refine, implement, verify-fix, ship and review-fix. `/ship` owns only what autopilot does not do: resolving a tracker item (including its images), branching, investigating, planning, the adversarial vet, and setting the `/goal`. Then it calls the engine:
+
+```
+Skill(skill: 'autopilot', args: '--plan .claude/plans/<file>.md --vetted --ask')
+```
+
+This split is worth the second file. When each front end carries its own copy of implement/verify/ship/review, the copies drift, and the step that goes missing first is **the review loop after the PR is open** — so the same work shipped through that front end quietly gets less review than through the engine. One engine means changing the methodology once.
+
+The flags are how a front end says what it has already done:
+
+| Flag | Meaning |
+|------|---------|
+| `--plan <path>` | The plan and the branch are yours. Skip Phase 1, including the `/goal`. |
+| `--vetted` | The plan already survived an adversarial pass. Also skip the plan-refine loop. |
+| `--ask` | May raise one genuine scope question. May not ask for a progress checkpoint. |
+| `--through verify` | Stop after verification. The caller owns shipping. |
+
+Add your own front end the same way — one that reads a PRD, or one that runs on a schedule — and it inherits the engine for free. An unattended one should also set `disallowed-tools: AskUserQuestion` on itself; the setting is turn-scoped, so it covers the autopilot it dispatches.
+
+### Review Policy and Plan Artifacts
+
+**`.claude/REVIEW.md`** is the single review policy: five passes, four severity levels (Blocker / Major / Minor / Note), the effort level a diff of that size gets, and the standing exclusions. `/code-review`, `/autopilot` and `/ship` all read it instead of each carrying a copy and picking an effort by feel.
+
+Effort is measured in lines of **source** changed, not prose. Counting a 500-line Markdown diff would push every docs change into the most expensive tier for nothing. The one override is a raise-to-high list of high-blast-radius paths — auth, caching, migrations, build config — where a small diff can still break everything. Fill that list in for your repo.
+
+**`.claude/plans/`** holds one committed plan file per piece of work in flight, `<issue#>-<slug>.md`. Committing is the point: a plan in `~/.claude/` is machine-local, so it never reaches a teammate and never gets reviewed — the same failure as keeping team knowledge in auto memory. The file is part of the PR diff, so changes to it are reviewed like code.
+
+Four sections are required — files that change, order of work, risks and constraints, proof — and the bar is the **handoff test**: an engineer who never saw the conversation could implement it from the plan alone. That is not hypothetical. Implementation runs in a fresh subagent with no memory of the planning.
+
+Keep the tracker issue as the **intent** artifact (problem, proposed outcome, affected systems, constraints, non-goals) and the plan as the **spec**. Don't add a third file: the board, the `Closes #N` chain and every automation key on the issue number.
 
 ### Persistent Memory — Two Tiers
 
@@ -277,19 +326,57 @@ Instead of `git add -A && git commit -m "changes"`, the focused committer:
 
 This produces clean git history that's easy to review and bisect.
 
-### PRD → Tasks → Implementation Pipeline
+### Knowledge That Has to Arrive
 
-For non-trivial features, the PRD orchestrator provides structure:
+Two findings worth knowing before you organise reference docs, both measured rather than assumed:
 
-1. **PRD Phase** — Gathers requirements, creates GitHub issue with structured document
-2. **Task Phase** — Breaks PRD into parent tasks and sub-tasks, appends to issue
-3. **Implementation Phase** — Works through sub-tasks one at a time, commits at parent task boundaries
+**Path-scoped rules fire on `Read` and nothing else.** A rule with a `paths:` frontmatter list reaches the model only when a matching file is opened with the `Read` tool. `cat` and `sed` do not trigger it; neither do `Write` and `Edit` ([claude-code#23478](https://github.com/anthropics/claude-code/issues/23478), closed as not planned). Auto permission mode tells the agent to read files with `cat`, `head` and `sed` — so a `paths:` rule is silently absent exactly when you were counting on it. Use it for a nudge you can afford to lose.
 
-Checkpoints between each phase prevent runaway implementation.
+**For anything that must actually arrive, use a `kb-*` skill.** A skill's description is always in context, so Claude can reach the knowledge unprompted. Pair the two invocation keys in opposite directions:
+
+```yaml
+disable-model-invocation: false   # Claude MUST be able to load this unprompted
+user-invocable: false             # not a command — keep it out of the slash list
+```
+
+A trap you have to know about to ask for is a trap that already bit you. But nobody types `/kb-caching` to make something happen.
+
+The same shape works as a **router** over a large reference directory: a short skill body saying which file answers which question, with the reference files left where they are. That is the fix for a `.claude/context/` nobody ever loads — and an unreachable doc is a doc nobody corrects.
+
+Details and the checklist for adding one are in `.claude/rules/project-knowledge.md` under **Where the knowledge lives**.
+
+### Intent → Tasks → Implementation
+
+For a feature large enough to need a task list, `/build-feature` is the second front end over the engine:
+
+1. **Intent (interactive).** 2-4 clarifying questions, then a GitHub issue holding problem, proposed outcome, affected systems, **constraints**, non-goals and open questions. The issue *is* the intent artifact - there is no separate intent file to drift from it.
+2. **Tasks (autonomous).** Parent tasks and sub-tasks in one pass, appended to the issue, every file to create or modify named.
+3. **Implementation.** Investigate, then `Skill(skill: 'autopilot', args: '--plan <path> --ask --through verify')`. It does not reimplement the engine.
+4. **Hard gate.** Every PR on the tracking checklist is verified open with `gh pr view` before the run can report success.
+
+Two parts are worth calling out.
+
+**Constraints are the section that earns its keep.** Non-goals say what you will not build; constraints say what the implementation must not *do*, and that is the thing an agent breaks. Each one must be something an implementation could actually violate ("no new runtime dependency", "must not change the public URL shape"), and each lands in the plan file verbatim. A constraint that stops at the issue is one the implementation subagent never reads.
+
+**Open questions are not driven to empty.** An honest "open: whether guests can see this; proceeding as logged-in only" beats a confident wrong requirement, and `--ask` lets autopilot come back mid-run if implementation forces the issue.
+
+The hard gate exists because the most common silent failure of a long autonomous run is reporting success with a PR that was never opened. Nothing else in the run checks for it.
 
 ### Auto-formatting Hook
 
 The PostToolUse hook on `Write|Edit` runs your linter after every file change, keeping code formatted without manual intervention. Customize the command in `settings.json` to match your stack.
+
+Note how it reads the file path. A hook gets its input as **JSON on stdin** — there is no `$TOOL_INPUT_FILE_PATH` environment variable, and a hook that reads one does nothing at all, silently:
+
+```sh
+f=$(jq -r ".tool_input.file_path // empty")
+```
+
+### Hooks as Blocking Gates
+
+A hook that **exits 2** blocks the tool call and hands its stderr back to Claude as text to fix. That makes it the right place for traps nothing else catches: a naming rule the build happily compiles, a dangerous call in the wrong context, a linter your `lint` script does not cover. Typecheck, lint and the build all pass on those, so a gate is the only thing that stops them.
+
+Write one when all three hold: the mistake is silent, it is cheap to detect from the file path or contents, and a false positive is easy to recognise. Blank out comments and string literals before scanning contents, or the gate fires on its own documentation.
 
 ### Auto-cleanup Hook
 
@@ -310,7 +397,7 @@ Replace all `<!-- comment -->` placeholders with your project's:
 
 **Hooks** — Update the PostToolUse formatter command:
 ```json
-"command": "bash -c 'filepath=\"$TOOL_INPUT_FILE_PATH\"; case \"$filepath\" in *.ts|*.js) npx eslint --fix \"$filepath\" 2>/dev/null;; esac'"
+"command": "bash -c 'f=$(jq -r \".tool_input.file_path // empty\"); case \"$f\" in *.ts|*.js) npx eslint --fix \"$f\" 2>/dev/null;; esac'"
 ```
 
 **Permissions** — Add your package manager, tools, and allowed domains:

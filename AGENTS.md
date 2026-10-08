@@ -153,10 +153,10 @@ Use for tasks requiring multiple rounds of search/analysis:
      Delete rows you don't use. -->
 
 <!-- Example:
-- **Base branch:** `main` (ship / verify-diff target this)
+- **Base branch:** `main` (autopilot / ship / verify-diff target this)
 - **Quality gates:** `<typecheck-command>`, `<lint-command>`, `<test-command>`
-- **/goal:** available (Claude Code v2.1.139+) — /ship runs toward a goal condition
-- **GitHub CLI:** `gh` authenticated — required by /ship (GitHub items), address-pr-comments
+- **/goal:** available (Claude Code v2.1.139+) — /ship sets the goal the run works toward
+- **GitHub CLI:** `gh` authenticated — required by /autopilot, /ship (GitHub items), address-pr-comments
 - **Chrome DevTools MCP:** connected — required by browser-debug, performance-audit
 - **Atlassian MCP + env vars:** required by jira-attachments and /ship (Jira items)
   (`ATLASSIAN_EMAIL`, `ATLASSIAN_API_TOKEN`, `ATLASSIAN_SITE` in shell profile)
@@ -164,7 +164,14 @@ Use for tasks requiring multiple rounds of search/analysis:
 
 ## Configuration Reference
 
-<!-- Point to key config files -->
+These ship with the starter and are not placeholders:
+
+- **Review policy:** `.claude/REVIEW.md` — passes, severity levels, effort by lines of code changed, standing exclusions. Read it before any `/code-review`; never pick an effort level by feel.
+- **Plan artifacts:** `.claude/plans/` — `<issue#>-<slug>.md`, committed with the work, archived on merge. Rules in `.claude/plans/README.md`.
+- **Rules loaded every session:** `.claude/rules/` — project knowledge, working approach, minimal code.
+- **Hooks:** `.claude/settings.json`. A hook that exits 2 blocks the call and hands its stderr back as text to fix.
+
+<!-- Then point to your own key config files -->
 <!-- Example:
 - Framework config: `.config/nuxt.ts`
 - CSS variables: `src/assets/styles/globals.css`

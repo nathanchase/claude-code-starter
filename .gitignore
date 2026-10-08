@@ -3,12 +3,17 @@
 .claude/.current-git-session
 .claude/.session-issues
 .claude/settings.local.json
-.claude/plans/
 .claude/statsig/
 .claude/__store.db
 
+# NOT ignored: .claude/plans/ — plan files are committed artifacts that travel
+# with the PR. See .claude/plans/README.md.
+
 # Personal, per-project Claude instructions (not shared with the team)
 CLAUDE.local.md
+
+# Skill output (console-smoke writes its JSON + progress here)
+.data/
 
 # OS
 .DS_Store
